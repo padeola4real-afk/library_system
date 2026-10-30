@@ -1,4 +1,6 @@
 from library import Library
+from book import Book
+from exceptions import LibraryError
 
 def main():
 
@@ -21,7 +23,16 @@ def main():
         user_action = get_input("Enter selected option: ", ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"])
         match user_action:
             case "1":
-                print("Book registration in progress...")
+                book = create_book()
+                if book:
+                    print("Registering book to Library.......\n")
+                    try:
+                        print(library.add_book(book))
+                        print()
+                    except LibraryError as error:
+                        print(error + "\n")
+    
+                
 
             case "2":
                 print("Book removal selected")
@@ -51,13 +62,23 @@ def main():
                 print("Exiting Application........")
                 break
 
-        try_again = get_input("Would you like to perform another transaction? [y / n]", ["y", "n"])
+        try_again = get_input("Would you like to perform another transaction? [y / n]:  ", ["y", "n"])
         if try_again == "n":
             break
 
     print("Thank you for using our Library Management System!\nGoodbye")
             
 
+def create_book():
+    title = get_input("Enter book title:    ")
+    author = get_input("Enter author name:  ")
+    isbn = get_input("Enter ISBN number number: ")
+    print("Creating book........\n")
+    try:
+        book = Book(title, author, isbn)
+        return book
+    except LibraryError as error:
+        print(error)
 
 
 
@@ -78,6 +99,7 @@ def get_input(text, valid_options=None):
             continue
 
         if valid_options is None:
+            print()
             return user_input
 
         if user_input in valid_options:
