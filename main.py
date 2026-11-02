@@ -22,56 +22,74 @@ def main():
             """)
 
         user_action = get_input("Enter selected option: ", ["1", "2", "3", "4", "5", "6", "7", "8", "0"])
-        match user_action:
-            case "1":
-                header_printer("REGISTER A BOOK TO LIBRARY")
-                book = create_book()
-                if book:
-                    print("Registering book to Library.......\n")
-                    try:
+        try:
+            match user_action:
+                case "1":
+                    header_printer("REGISTER A BOOK TO LIBRARY")
+                    book = create_book()
+                    if book:
+                        print("Registering book to Library.......\n")
                         print(library.add_book(book))
                         print()
-                    except LibraryError as error:
-                        print(error + "\n")
 
-            case "2":
-                header_printer("REMOVE A BOOK FROM LIBRARY")
-                isbn = get_input("Enter ISBN ID of book to be removed:   ")
-                try:
+                case "2":
+                    header_printer("REMOVE A BOOK FROM LIBRARY")
+                    isbn = get_input("Enter ISBN ID of book to be removed:   ")
                     to_remove = library.search_book(isbn)
                     print("Removing.......\n")
                     time.sleep(1)
                     print(library.remove_book(to_remove))
-                except LibraryError as error:
-                    print(error)
+                 
 
+                case "3":
+                    header_printer("Search Books")
+                    search_book_menu(library)
 
+                case "4":
+                    header_printer("REGISTER MEMBER")
+                    name = get_input("Enter Your Name:  ")
+                    member = library.register_member(name)
+                    print(f"{member.name} successfully registered\nYour ID: [{member.member_id}]\n")
 
-            case "3":
-                header_printer("Search Books")
-                search_book_menu(library)
+                case "5":
+                    header_printer("DE-REGISTER MEMBER")
+                    member = get_input("Enter Member ID to be Removed: ")
+                    print(library.remove_member(member))
 
-            case "4":
-                print("Searching book by author/title.....")
+                case "6":
+                    header_printer("SEARCH FOR A MEMBER BY ID")
+                    member_id = get_input("Enter Member ID:    ")
+                    member = library.search_member(member_id)
 
-            case "5":
-                print("Member Registration in progress.....")
+                    print(f"{'Member ID':<20} | {'Name':<20} | {'Borrowed Book':<30}")
+                    print("-" * 76)
 
-            case "6":
-                print("De-registering member......")
+                    if not member.borrowed_books:
+                        print(f"{member.member_id:<20} | {member.name:<20} | {'No Borrowed Book':<30}")
 
-            case "7":
-                print("Searching member......")
+                    else:
+                        for book in member.borrowed_books:
+                            print(f"{member.member_id:<20} | {member.name:<20} | {book.title:<30}")
+                    print()
 
-            case "8":
-                print("Borrowing in progress....")
+                case "7":
+                    header_printer("BORROW A BOOK")
+                    isbn = get_input("Enter Book ISBN:    ")
+                    member_id = get_input("Enter Your ID:   ")
+                    print(library.borrow_book(isbn=isbn, member_id=member_id))
 
-            case "9":
-                print("Processing return......")
+                case "8":
+                    header_printer("RETURN BORROWED BOOK")
+                    isbn = get_input("Enter Book ISBN:  ")
+                    member_id = get_input("Enter Your ID:   ")
+                    print(library.return_book(isbn=isbn, member_id=member_id))
 
-            case "0":
-                print("Exiting Application........")
-                break
+                case "0":
+                    print("Exiting Application........")
+                    break
+
+        except LibraryError as error: 
+            print(f"\n{error}\n")
 
         try_again = get_input("Would you like to perform another transaction? [y / n]:  ", ["y", "n"])
         if try_again == "n":
@@ -112,7 +130,7 @@ def search_book_menu(library):
 
                 case "4":
                     book_title = get_input("Enter Book Title:   ")
-                    author_name = get_input("Enter Author Name":   )
+                    author_name = get_input("Enter Author Name:"   )
                     results = library.search_books(title=book_title, author=author_name)
         except LibraryError as error:
             print(f"\n{error}\n")
@@ -147,11 +165,9 @@ def create_book():
     author = get_input("Enter author name:  ")
     isbn = get_input("Enter ISBN number: ")
     print("Creating book........\n")
-    try:
-        book = Book(title, author, isbn)
-        return book
-    except LibraryError as error:
-        print(error)
+    book = Book(title, author, isbn)
+    return book
+   
 
 
 
