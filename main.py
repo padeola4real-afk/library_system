@@ -1,10 +1,8 @@
 import time
-import os
-from datetime import datetime
 from book import Book
 from library import Library
 from exceptions import LibraryError, StorageError, CorruptedStorageError
-from storage import save_library, load_library
+from storage import save_library, load_library, backup_corrupted_file
 
 def main():
 
@@ -148,31 +146,6 @@ def initialize_library():
         return None
 
 
-def backup_corrupted_file(file_path="data/library.json"):
-
-    timestamped  = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
-    directory = os.path.dirname(file_path)
-    filename, extension = os.path.splitext(os.path.basename(file_path))
-    new_filename = f"{filename}.corrupted-{timestamped}{extension}"
-    new_file_path = os.path.join(directory, new_filename)
-
-    if os.path.exists(new_file_path):
-        raise StorageError("Back Destination already Exist")
-
-    try:
-        os.rename(file_path, new_file_path)
-        return new_file_path
-    
-    except FileNotFoundError as error:
-        raise StorageError("Original file doesn't exist") from error
-    except PermissionError as error:
-        raise StorageError("Insufficient permission to rename the file") from error
-    except FileExistsError as error:
-        raise StorageError("Destination already exists on platforms that prohibit replacement.") from error
-    except OSError as error:
-        raise StorageError("File System Related Error") from error
-
-
 
 def search_book_menu(library):
     while True:
@@ -181,11 +154,12 @@ def search_book_menu(library):
 
                 [1]. Search By Author         [2]. Search By Title
                 [3]. Search by ISBN ID        [4]. Title and Author
+                [5]. View Available Books     [6]. View Borrowed Books
                 [0]. Return to Home Menu
 
             """)
         
-        user_action = get_input("Enter selected Option:  ", ["1", "2", "3", "4", "0"])
+        user_action = get_input("Enter selected Option:  ", ["1", "2", "3", "4", "5", "6", "0"])
         if user_action == "0":
             print("Returning to Home Menu.......")
             return
@@ -207,6 +181,13 @@ def search_book_menu(library):
                     book_title = get_input("Enter Book Title:   ")
                     author_name = get_input("Enter Author Name:"   )
                     results = library.search_books(title=book_title, author=author_name)
+
+                case "5":
+                    results = [book for book in library.books.values() if book.available]
+
+                case "6" :
+                    results = [book for book in library.books.values() if not book.available]
+
         except LibraryError as error:
             print(f"\n{error}\n")
             continue
