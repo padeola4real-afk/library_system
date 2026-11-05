@@ -1,6 +1,8 @@
 from exceptions import LibraryError
 from book import Book
 from member import Member
+from loan import Loan
+# from storage import save_library
 
 
 
@@ -10,6 +12,7 @@ class Library:
     def __init__(self):
         self.books = {}
         self.members = {}
+        self.loans = {}
         self.last_issued_member_number = 0
 
 
@@ -84,9 +87,11 @@ class Library:
         for stored_book in borrower.borrowed_books:
             if stored_book.isbn == isbn:
                 raise LibraryError(f"Book titled [{stored_book.title}] already borrowed by this member")
-
+            
+        loan_transact = Loan(book.isbn, borrower.member_id)
         book.borrow_book(member_id)
         borrower.add_borrowed_book(book)
+        self.loans[isbn] = loan_transact
         return f"[{book.title}] successfully borrowed by [{borrower.name}]"
 
 
@@ -102,10 +107,18 @@ class Library:
         ):
             raise LibraryError("ACTION REJECTED! This book is not recorded in the member borrowed collection")
 
+        loan = self.loans.get(book.isbn)
+        if loan is None:
+            raise LibraryError("ACTION REJECTED! No Active loan record found")
+
+        if loan.member_id != returner.member_id:
+            raise LibraryError("ACTION REJECTED! This loan belong to another member")
+        
         book.return_book(member_id)
         returner.remove_borrowed_book(book)
-
+        self.loans.pop(book.isbn)
         return f"[{book.title}] successfully returned by [{returner.name}]"
+
 
     def remove_member(self, member_id):
         """	Removes a registered member only when they have no outstanding book."""
@@ -136,16 +149,3 @@ class Library:
         return found_items
  
 
-
-
-
-
-# library = Library()
-# book = Book("Things fall apart", "Chinua Achebe", "ISBN001")
-# library.add_book(book)
-
-# result = library.search_books(title="apa", author="Ahmad")
-# for book in result:
-#     print(book.title)
-
-# print(result)

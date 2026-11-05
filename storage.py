@@ -36,16 +36,25 @@ def library_from_data(data):
             book = Book(book_data["title"], book_data["author"], book_data["isbn"])
             library.add_book(book)
 
+
+        member_numbers = []
         for member_data in data["members"]:
             member = Member(member_data["name"], member_data["member_id"])
+            member_numbers.append(int(member.member_id[1:]))
             if member.member_id in library.members:
                 raise CorruptedStorageError("Duplicate member ID detected")
             library.members[member.member_id] = member
-            last_id = int(data["last_issued_member_number"])
-            if last_id < 1:
-                raise CorruptedStorageError("Negative ID Tracker found")
+
+        last_id = data["last_issued_member_number"]
+        if type(last_id) is not int:
+            raise CorruptedStorageError("Member ID tracker must be an integer")
+        if last_id < 0:
+            raise CorruptedStorageError("Negative ID Tracker found")
+        if last_id < max(member_numbers, default=0):
+            raise CorruptedStorageError("Inconsistent Last Issued Member Number")
             
-        library.last_issued_member_number = data["last_issued_member_number"]
+        library.last_issued_member_number = last_id
+
 
         for loan_data in data["loans"]:
             book_isbn = loan_data["book_isbn"]
@@ -66,13 +75,24 @@ def library_from_data(data):
 
 def save_library(library):
     data = library_to_data(library)
-    os.makedirs("data", exist_ok=True)
     file_path = "data/library.json"
+    temp_path = "data/temp_library.tmp"
 
-    with open(file_path, "w", encoding="utf-8") as file:
-        json.dump(data, file, indent=4)
+    try:
+        os.makedirs("data", exist_ok=True)
+        with open(temp_path, "w", encoding="utf-8") as file:
+            json.dump(data, file, indent=4)
 
-    print("\nSaved\n")
+        os.replace(temp_path, file_path)
+        print("\nSaved\n")
+
+    except PermissionError as error:
+        raise StorageError(f"Failed to save data into {file_path}: {error}") from error
+    except Exception as error:
+        raise StorageError(f"Save action could not be completed: {error}") from error
+    
+
+
 
 def library_to_data(library):
 

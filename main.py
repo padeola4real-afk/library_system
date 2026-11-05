@@ -1,11 +1,18 @@
-from library import Library
-from book import Book
-from exceptions import LibraryError
 import time
+import os
+from datetime import datetime
+from book import Book
+from library import Library
+from exceptions import LibraryError, StorageError, CorruptedStorageError
+from storage import save_library, load_library
 
 def main():
 
-    library = Library()
+    library = initialize_library()
+    if library is None:
+        print("EXiting.........")
+        return
+    
     header_printer("WELCOME TO LIBRARY MANAGEMENT SYSTEM!")
     while True:
 
@@ -27,10 +34,9 @@ def main():
                 case "1":
                     header_printer("REGISTER A BOOK TO LIBRARY")
                     book = create_book()
-                    if book:
-                        print("Registering book to Library.......\n")
-                        print(library.add_book(book))
-                        print()
+                    print("Registering book to Library.......\n")
+                    print(library.add_book(book))
+                    print()
 
                 case "2":
                     header_printer("REMOVE A BOOK FROM LIBRARY")
@@ -44,6 +50,7 @@ def main():
                 case "3":
                     header_printer("Search Books")
                     search_book_menu(library)
+                    continue
 
                 case "4":
                     header_printer("REGISTER MEMBER")
@@ -88,14 +95,82 @@ def main():
                     print("Exiting Application........")
                     break
 
+            if user_action in ["1", "2", "4", "5", "7", "8"]:
+                save_library(library)
+                        
         except LibraryError as error: 
             print(f"\n{error}\n")
+        except StorageError as error:
+            print(f"\nYour transaction was successful, but the changes could not be saved.{error}\n")
+            print("Your changes may be lost when the application closes.\n")
+
+            choice = get_input("Would you Like to Exit the app: [y / n]", ["y", "n"])
+            if choice == "y":
+                break
+            else :
+                continue
+
+        
 
         try_again = get_input("Would you like to perform another transaction? [y / n]:  ", ["y", "n"])
         if try_again == "n":
             break
 
     print("Thank you for using our Library Management System!\nGoodbye")
+
+
+def initialize_library():
+    try:
+        library = load_library()
+        return library
+
+    except CorruptedStorageError as error:
+        print(error)
+        print("""
+
+                [1]. Continue with a New Empty Library
+                [0]. Exit
+
+            """)
+        user_action = get_input("Enter Selected Option: ", ["1", "0"])
+        if user_action == "0":
+            return None
+        
+        try:
+            file_path = backup_corrupted_file()
+            print(f"The corrupted data has been preserved in {file_path}")
+            return Library()
+        except StorageError as error:
+            print(error)
+            return None
+    except StorageError as error:
+        print(f"Recovery could not be completed: {error}")
+        return None
+
+
+def backup_corrupted_file(file_path="data/library.json"):
+
+    timestamped  = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+    directory = os.path.dirname(file_path)
+    filename, extension = os.path.splitext(os.path.basename(file_path))
+    new_filename = f"{filename}.corrupted-{timestamped}{extension}"
+    new_file_path = os.path.join(directory, new_filename)
+
+    if os.path.exists(new_file_path):
+        raise StorageError("Back Destination already Exist")
+
+    try:
+        os.rename(file_path, new_file_path)
+        return new_file_path
+    
+    except FileNotFoundError as error:
+        raise StorageError("Original file doesn't exist") from error
+    except PermissionError as error:
+        raise StorageError("Insufficient permission to rename the file") from error
+    except FileExistsError as error:
+        raise StorageError("Destination already exists on platforms that prohibit replacement.") from error
+    except OSError as error:
+        raise StorageError("File System Related Error") from error
 
 
 
@@ -106,7 +181,7 @@ def search_book_menu(library):
 
                 [1]. Search By Author         [2]. Search By Title
                 [3]. Search by ISBN ID        [4]. Title and Author
-                [0]. Exit
+                [0]. Return to Home Menu
 
             """)
         
@@ -154,9 +229,6 @@ def display_books(books):
         print(f"{index:<5} | {book.author:<25} | {book.title:<30}")
 
     print()
-                
-
-
 
 
 
@@ -167,9 +239,6 @@ def create_book():
     print("Creating book........\n")
     book = Book(title, author, isbn)
     return book
-   
-
-
 
 
 def header_printer(text):
