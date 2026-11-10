@@ -1,5 +1,6 @@
 import json
 import os
+from datetime import datetime
 from library import Library
 from book import Book
 from member import Member
@@ -106,6 +107,32 @@ def library_to_data(library):
         "members" : members_data,
         "loans" : loans_data
     }
+
+
+def backup_corrupted_file(file_path="data/library.json"):
+
+    timestamped  = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+    directory = os.path.dirname(file_path)
+    filename, extension = os.path.splitext(os.path.basename(file_path))
+    new_filename = f"{filename}.corrupted-{timestamped}{extension}"
+    new_file_path = os.path.join(directory, new_filename)
+
+    if os.path.exists(new_file_path):
+        raise StorageError("Back Destination already Exist")
+
+    try:
+        os.rename(file_path, new_file_path)
+        return new_file_path
+    
+    except FileNotFoundError as error:
+        raise StorageError("Original file doesn't exist") from error
+    except PermissionError as error:
+        raise StorageError("Insufficient permission to rename the file") from error
+    except FileExistsError as error:
+        raise StorageError("Destination already exists on platforms that prohibit replacement.") from error
+    except OSError as error:
+        raise StorageError("File System Related Error") from error
+
 
 
 

@@ -5,16 +5,28 @@ from book import Book
 class Member:
     def __init__(self, name, member_id):
         if not self.is_valid_member(name, member_id):
-            raise LibraryError("Provide a valid member attribute")
+            raise LibraryError("ACTION REJECTED! Provide a valid member attribute")
+        
         self.name = name.strip()
         self.member_id = member_id.strip()
         self.borrowed_books = []
 
     @staticmethod
     def is_valid_member(name, member_id):
-        return all(
-           isinstance(value, str) and value.strip()
-           for value in (name, member_id)
+        if not isinstance(name, str):
+            return False
+
+        if not isinstance(member_id, str):
+            return False
+
+        name = name.strip()
+        allowed_separators = {" ", "-", "'", "`"}
+
+        return (
+           any(char.isalpha() for char in name)
+           and all(char.isalpha() or char in allowed_separators
+                for char in name    
+            )
         )
 
     def add_borrowed_book(self, book):

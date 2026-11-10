@@ -155,11 +155,11 @@ def search_book_menu(library):
                 [1]. Search By Author         [2]. Search By Title
                 [3]. Search by ISBN ID        [4]. Title and Author
                 [5]. View Available Books     [6]. View Borrowed Books
-                [0]. Return to Home Menu
+                [7]. View all library Books   [0]. Return to Home Menu
 
             """)
         
-        user_action = get_input("Enter selected Option:  ", ["1", "2", "3", "4", "5", "6", "0"])
+        user_action = get_input("Enter selected Option:  ", ["1", "2", "3", "4", "5", "6", "7", "0"])
         if user_action == "0":
             print("Returning to Home Menu.......")
             return
@@ -187,11 +187,14 @@ def search_book_menu(library):
 
                 case "6" :
                     results = [book for book in library.books.values() if not book.available]
+                case "7" :
+                    results = [book for book in library.books.values()]
 
         except LibraryError as error:
             print(f"\n{error}\n")
             continue
 
+        results = sorted(results, key=lambda book : book.author.lower())
         display_books(results)
         try_again = get_input("Perform another search? [y/n]:    ", ["y", "n"])
         if try_again == "n":
@@ -203,11 +206,11 @@ def display_books(books):
         print("\nNo matching books found.\n")
         return
     
-    print(f"\n{'S/N':<5} | {'AUTHOR':<25} | {'TITLE':<30}")
-    print("-" * 67)
+    print(f"\n{'S/N':<5} | {'AUTHOR':<25} | {'TITLE':<30} | {'BOOK ISBN'}")
+    print("-" * 80)
 
     for index, book in enumerate(books, start=1):
-        print(f"{index:<5} | {book.author:<25} | {book.title:<30}")
+        print(f"{index:<5} | {book.author:<25} | {book.title:<30} | {book.isbn:<20}")
 
     print()
 

@@ -66,7 +66,7 @@ class Library:
         member_id = self.generate_member_id()
         member = Member(name, member_id)
         self.members[member_id] = member
-        self.last_issued_member_number += 1
+        self.last_issuM001ed_member_number += 1
         return member
 
 
